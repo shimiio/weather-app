@@ -68,9 +68,15 @@ builder.Services.AddHealthChecks();
 // The app runs behind Caddy, so the real client IP and scheme come from X-Forwarded-* headers.
 // Trusting any proxy is fine only because the app is reachable just from the VPS itself
 // and from Caddy's Docker network (see docker-compose.yml), never from the internet.
+//
+// In production the chain is Cloudflare -> Caddy -> app, so X-Forwarded-For ends with
+// "<visitor>, <cloudflare node>". ForwardLimit = 2 picks the visitor, so rate limiting works
+// per visitor, not per Cloudflare node. It can't be spoofed: Cloudflare appends the real IP,
+// and Caddy drops the header for requests that don't come from Cloudflare (trusted_proxies).
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 2;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
