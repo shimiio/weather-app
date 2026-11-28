@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 
 .env
+
+# .NET
+bin/
+obj/
+.vs/
