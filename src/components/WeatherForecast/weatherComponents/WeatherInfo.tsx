@@ -1,6 +1,7 @@
 import { useWeatherStore } from "../../../store/weatherStore";
 import type WeatherData from "../../../types/weatherApiForecast";
 import { infoIcon } from "../../../data/infoIcons";
+import { useWeatherTheme } from "../../../hooks/useWeatherTheme";
 
 interface WeatherInfoProps {
   weatherData: WeatherData | null;
@@ -17,7 +18,7 @@ interface WeatherInfoProps {
  */
 
 function WeatherInfo({ weatherData, isLoading, error }: WeatherInfoProps) {
-  const { dayOffset } = useWeatherStore();
+  const dayOffset = useWeatherStore((state) => state.dayOffset);
 
   // Get the forecast day data based on the current day offset
   const forecastDay = weatherData?.forecast?.forecastday[dayOffset];
@@ -37,8 +38,9 @@ function WeatherInfo({ weatherData, isLoading, error }: WeatherInfoProps) {
     };
 
     switch (name) {
+      // Snow counts as precipitation too
       case "chance_of_precip":
-        return `${day.daily_chance_of_rain}%`;
+        return `${Math.max(day.daily_chance_of_rain, day.daily_chance_of_snow)}%`;
 
       case "precip_mm":
         return isToday
@@ -52,7 +54,9 @@ function WeatherInfo({ weatherData, isLoading, error }: WeatherInfoProps) {
         return isToday ? `${current.uv}` : `${day.uv}`;
 
       case "wind":
-        return isToday ? `${current.wind_kph}` : `${day.maxwind_kph}`;
+        return isToday
+          ? `${formatNumber(current.wind_kph)}`
+          : `${formatNumber(day.maxwind_kph)}`;
 
       case "visibility":
         return isToday ? `${current.vis_km} km` : `${day.avgvis_km} km`;
@@ -63,10 +67,7 @@ function WeatherInfo({ weatherData, isLoading, error }: WeatherInfoProps) {
   };
 
   // Day theme
-  let dayTheme = "bg-white/10";
-  if (weatherData?.current.is_day === 1 || dayOffset !== 0) {
-    dayTheme = "bg-black/10";
-  }
+  const { cardBg: dayTheme } = useWeatherTheme(weatherData);
 
   return (
     <>
@@ -74,13 +75,13 @@ function WeatherInfo({ weatherData, isLoading, error }: WeatherInfoProps) {
         <div></div>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2 mb-8 sm:gap-4 sm:mb-10 lg:grid-cols-2 lg:mb-0 lg:px-6 xl:px-9 xl:gap-7 2xl:gap-8 2xl:px-12">
+          <div className="grid grid-cols-3 gap-2 mb-8 sm:gap-4 sm:mb-10 lg:grid-cols-2 lg:mb-0 xl:gap-7 2xl:gap-8">
             {infoIcon.map((info, index) => {
               const Icon = info.icon;
               return (
                 <div key={index}>
                   {isLoading ? (
-                    <div className="h-27 w-full bg-gray-300/20 animate-pulse rounded-2x lg:h-full lg:rounded-3xl"></div>
+                    <div className="h-27 w-full bg-gray-300/20 animate-pulse rounded-2xl lg:h-full lg:rounded-3xl"></div>
                   ) : (
                     <div
                       className={`flex flex-col text-center ${dayTheme} p-4 w-full rounded-2xl shadow transition-colors duration-1000 ease-in-out sm:py-6 lg:h-full lg:justify-center`}

@@ -3,6 +3,7 @@ import { MapPin, MapPinPen } from "lucide-react";
 import type WeatherData from "../../types/weatherApiForecast";
 import { useWeatherStore } from "../../store/weatherStore";
 import { useCitySearch } from "../../hooks/useCitySearch";
+import { useWeatherTheme } from "../../hooks/useWeatherTheme";
 
 interface HeaderProps {
   weatherData: WeatherData | null;
@@ -23,8 +24,9 @@ function Header({ weatherData, isLoading }: HeaderProps) {
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Weather store variables and functions
-  const { setSearchQuery, isManualSearch, dayOffset } = useWeatherStore();
-  const { setDayOffset } = useWeatherStore();
+  const setSearchQuery = useWeatherStore((state) => state.setSearchQuery);
+  const setDayOffset = useWeatherStore((state) => state.setDayOffset);
+  const isManualSearch = useWeatherStore((state) => state.isManualSearch);
 
   const options = useCitySearch(cityInput);
 
@@ -70,13 +72,11 @@ function Header({ weatherData, isLoading }: HeaderProps) {
   };
 
   // Day theme
-  let dayTheme = "bg-white/10 border-white/15";
-  if (weatherData?.current.is_day === 1 || dayOffset !== 0) {
-    dayTheme = "bg-black/10 border-black/5";
-  }
+  const { isDay, cardBg } = useWeatherTheme(weatherData);
+  const dayTheme = `${cardBg} ${isDay ? "border-black/5" : "border-white/15"}`;
 
   return (
-    <header className="flex flex-row justify-between mb-6 px-2 lg:mb-7 2xl:px-6 2xl:mb-10">
+    <header className="flex flex-row justify-between mb-6 px-2 lg:px-0 lg:mb-7 2xl:mb-10">
       {isLoading ? (
         <div className="h-11 w-40 bg-gray-300/20 rounded-3xl animate-pulse"></div>
       ) : (
@@ -86,9 +86,7 @@ function Header({ weatherData, isLoading }: HeaderProps) {
             <div ref={searchContainerRef} className="relative">
               <form
                 onSubmit={handleSearch}
-                className={`flex items-center border ${dayTheme} backdrop-blur-lg shadow-lg px-5 py-2 gap-1 rounded-3xl w-fit max-w-42 xl:max-w-49 xl:px-6 ${
-                  options.length > 0 && isEditing ? "" : ""
-                }`}
+                className={`flex items-center border ${dayTheme} backdrop-blur-lg shadow-lg px-5 py-2 gap-1 rounded-3xl w-fit max-w-42 xl:max-w-49 xl:px-6`}
               >
                 <MapPinPen className="shrink-0 opacity-30 w-4 h-4 xl:w-5 xl:h-5" />
                 <input
@@ -96,6 +94,7 @@ function Header({ weatherData, isLoading }: HeaderProps) {
                   value={cityInput}
                   onChange={(e) => setCityInput(e.target.value)}
                   placeholder={weatherData?.location?.name || "City not found"}
+                  aria-label="Search for a city"
                   className="text-xl font-medium placeholder:opacity-20 outline-none focus:ring-0 min-w-0 xl:text-2xl"
                   autoFocus
                 />
@@ -105,15 +104,18 @@ function Header({ weatherData, isLoading }: HeaderProps) {
                   className={`absolute text-xl z-10 space-y-4 p-2 px-4 pb-5 mt-2 border ${dayTheme} backdrop-blur-lg w-42 rounded-3xl left-0 xl:text-2xl xl:w-49 xl:pb-6 xl:pt-4 xl:px-5`}
                 >
                   {options.map((city) => (
-                    <li
-                      key={city.id}
-                      onClick={() => handleOptionClick(city.url)}
-                      className="cursor-pointer hover:opacity-70 transition-opacity"
-                    >
-                      <div>{city.name}</div>
-                      <div className="text-xs text-white/70">
-                        {city.country}
-                      </div>
+                    <li key={city.id}>
+                      {/* A button, so the list also works with the keyboard */}
+                      <button
+                        type="button"
+                        onClick={() => handleOptionClick(city.url)}
+                        className="w-full text-left cursor-pointer hover:opacity-70 focus-visible:opacity-70 outline-none transition-opacity"
+                      >
+                        <div>{city.name}</div>
+                        <div className="text-xs text-white/70">
+                          {city.country}
+                        </div>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -142,7 +144,7 @@ function Header({ weatherData, isLoading }: HeaderProps) {
       )}
 
       <div className="flex text-white/60 text-2xl font-bold items-center">
-        C°
+        °C
       </div>
     </header>
   );

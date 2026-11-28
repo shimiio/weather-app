@@ -1,6 +1,8 @@
 import type WeatherData from "../../../types/weatherApiForecast";
 import { useWeatherStore } from "../../../store/weatherStore";
-import { weatherCondition } from "../../../data/conditions";
+import { getCondition } from "../../../data/conditions";
+import { getDayName } from "../../../utils/formatDate";
+import { useWeatherTheme } from "../../../hooks/useWeatherTheme";
 
 interface ForecastScrollProps {
   weatherData: WeatherData | null;
@@ -19,22 +21,14 @@ function ForecastScroll({
   isLoading,
   error,
 }: ForecastScrollProps) {
-  const { dayOffset, setDayOffset } = useWeatherStore();
+  const dayOffset = useWeatherStore((state) => state.dayOffset);
+  const setDayOffset = useWeatherStore((state) => state.setDayOffset);
 
   // Get the forecast day data based on the current day offset
   const forecastDay = weatherData?.forecast?.forecastday || [];
 
-  // Get the day of the week
-  const getDayName = (dateString: string) => {
-    const dateObj = new Date(dateString);
-    return dateObj.toLocaleDateString("en-US", { weekday: "short" });
-  };
-
   // Day theme
-  let dayTheme = "bg-white/10";
-  if (weatherData?.current.is_day === 1 || dayOffset !== 0) {
-    dayTheme = "bg-black/10";
-  }
+  const { cardBg: dayTheme } = useWeatherTheme(weatherData);
 
   // Loading skeleton
   if (isLoading) {
@@ -45,11 +39,11 @@ function ForecastScroll({
         <h2 className="text-white/70 font-bold animate-pulse mb-3 sm:mb-5 md:mb-6 lg:col-span-2 lg:mt-10 xl:text-xl">
           3-day forecast
         </h2>
-        <div className="flex flex-row justify-around lg:col-span-2">
+        <div className="flex flex-row justify-around lg:col-span-2 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8">
           {skeletons.map((_, index) => (
             <div
               key={index}
-              className="h-43 w-23 bg-gray-300/20 animate-pulse rounded-2xl sm:w-30 lg:h-20 lg:w-55 lg:rounded-3xl"
+              className="h-43 w-23 bg-gray-300/20 animate-pulse rounded-2xl sm:w-30 lg:h-20 lg:w-full lg:rounded-3xl"
             ></div>
           ))}
         </div>
@@ -66,7 +60,8 @@ function ForecastScroll({
           3-day forecast
         </h2>
       )}
-      <div className="flex flex-row justify-around">
+      {/* On desktop the cards line up with the columns above */}
+      <div className="flex flex-row justify-around lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8">
         {forecastDay.map((day, index) => {
           const isToday = index === 0;
 
@@ -76,18 +71,18 @@ function ForecastScroll({
 
           const isDayTime = isToday ? weatherData?.current.is_day : 1;
 
-          const weatherConf = weatherCondition[code || 1000];
-          const theme = isDayTime ? weatherConf?.day : weatherConf?.night;
-          const Icon = theme?.icon;
+          const weatherConf = getCondition(code);
+          const theme = isDayTime ? weatherConf.day : weatherConf.night;
+          const Icon = theme.icon;
 
           const isActive = index === dayOffset;
-          const dayName = getDayName(day.date);
+          const dayName = getDayName(day.date, "short");
           return (
             <button
               key={day.date_epoch}
               onClick={() => setDayOffset(index)}
-              className={`flex flex-col ${dayTheme} shadow rounded-2xl text-center p-5 px-6 transition duration-1000 ease-in-out cursor-pointer sm:px-12 sm:rounded-3xl lg:flex-row lg:items-center lg:gap-4 lg:px-12.5 xl:gap-7 xl:px-14 xl:py-6 2xl:gap-8 2xl:px-17
-              ${isActive ? "scale-110 shadow-xl border border-white/20" : "border-white/20"}`}
+              className={`flex flex-col ${dayTheme} shadow rounded-2xl text-center p-5 px-6 transition duration-1000 ease-in-out cursor-pointer sm:px-12 sm:rounded-3xl lg:flex-row lg:items-center lg:justify-center lg:gap-4 lg:px-12.5 xl:gap-7 xl:px-14 xl:py-6 2xl:gap-8 2xl:px-17
+              ${isActive ? "scale-110 shadow-xl border border-white/20 lg:scale-105" : "border-white/20"}`}
             >
               {/* Day name */}
               <span className="text-white/70 mb-3 lg:mb-0 xl:text-lg 2xl:text-xl">
@@ -100,10 +95,10 @@ function ForecastScroll({
               {/* H - L temp */}
               <div className="flex flex-col">
                 <span className="text-white/90 xl:text-lg 2xl:text-xl">
-                  {day.day.maxtemp_c}°
+                  {Math.round(day.day.maxtemp_c)}°
                 </span>
                 <span className="text-white/60 text-xs 2xl:text-base">
-                  {day.day.mintemp_c}°
+                  {Math.round(day.day.mintemp_c)}°
                 </span>
               </div>
             </button>
