@@ -1,0 +1,23 @@
+services:
+  weather:
+    build: .
+    image: weather-app
+    container_name: weather-app
+    restart: unless-stopped
+    # Only Caddy on the same host can reach the app (see Caddyfile in README)
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      # Put WEATHER_API_KEY=... into a .env file next to this file
+      WeatherApi__ApiKey: ${WEATHER_API_KEY:?Set WEATHER_API_KEY in .env}
+    # Hardening: even if the app were compromised, it couldn't change its files,
+    # gain privileges or eat all of the VPS's memory
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100

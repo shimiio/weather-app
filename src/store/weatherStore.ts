@@ -17,7 +17,7 @@ interface WeatherState {
  * Zustand store for managing weather day offset state and search query
  *
  * - `dayOffset` - used to navigate between forecast days
- * - `searchQuery` - stores the selected city name and manual search status
+ * - `searchQuery` - stores the selected city name
  * - `isManualSearch` - stores the manual search status
  */
 

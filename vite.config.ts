@@ -5,5 +5,10 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: {alias: [{ find: '@', replacement: '/src' }]}
+  server: {
+    // Forward API calls to the ASP.NET Core proxy (npm run dev:api)
+    proxy: {
+      '/api': 'http://localhost:5080',
+    },
+  },
 })

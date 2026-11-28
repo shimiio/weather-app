@@ -1,7 +1,7 @@
 import { useWeatherStore } from "../../../store/weatherStore";
 import type WeatherData from "../../../types/weatherApiForecast";
-import { weatherCondition } from "../../../data/conditions";
-import { getDayDate } from "../../../utils/formatDate";
+import { getDayDate, getDayName } from "../../../utils/formatDate";
+import { useWeatherTheme } from "../../../hooks/useWeatherTheme";
 
 interface CurrentWeatherProps {
   weatherData: WeatherData | null;
@@ -22,18 +22,13 @@ function CurrentWeather({
   isLoading,
   error,
 }: CurrentWeatherProps) {
-  const { dayOffset } = useWeatherStore();
+  const dayOffset = useWeatherStore((state) => state.dayOffset);
 
   // Get the forecast day data based on the current day offset
   const forecastDay = weatherData?.forecast?.forecastday[dayOffset];
 
   // Get the day of the week
-  const getDayName = (dateString: string) => {
-    const dateObj = new Date(dateString);
-    return dateObj.toLocaleDateString("en-US", { weekday: "long" });
-  };
-
-  const dayName = getDayName(forecastDay?.date || "");
+  const dayName = getDayName(forecastDay?.date, "long");
 
   // Formatted date
   const formattedDate = getDayDate(forecastDay?.date);
@@ -47,23 +42,9 @@ function CurrentWeather({
       ? weatherData?.current.condition.text
       : forecastDay?.day.condition.text;
 
-  // Weather Icon
-  const weather =
-    dayOffset === 0
-      ? weatherCondition[weatherData?.current.condition.code ?? 1000]
-      : weatherCondition[forecastDay?.day.condition.code ?? 1000];
-
-  const isDay = weatherData?.current.is_day;
-  const theme =
-    dayOffset === 0 ? (isDay ? weather.day : weather.night) : weather.day;
-
+  // Weather icon and day theme
+  const { theme, cardBg: dayTheme } = useWeatherTheme(weatherData);
   const Icon = theme.icon;
-
-  // Day theme
-  let dayTheme = "bg-white/10";
-  if (isDay === 1 || dayOffset !== 0) {
-    dayTheme = "bg-black/10";
-  }
 
   return (
     <>
@@ -76,10 +57,10 @@ function CurrentWeather({
       ) : (
         <>
           {isLoading ? (
-            <div className="h-107 w-full bg-gray-300/20 animate-pulse rounded-3xl mb-5 lg:mb-0 xl:h-130 2xl:150"></div>
+            <div className="h-107 w-full bg-gray-300/20 animate-pulse rounded-3xl mb-5 lg:mb-0 xl:h-130 2xl:h-150"></div>
           ) : (
             <div
-              className={`text-white ${dayTheme} p-8 py-9 mb-5 rounded-3xl shadow transition-colors duration-1000 ease-in-out sm:py-12 lg:mb-0 xl:py-14 xl:mx-5 2xl:mx-10 2xl:py-18 2xl:rounded-4xl`}
+              className={`text-white ${dayTheme} p-8 py-9 mb-5 rounded-3xl shadow transition-colors duration-1000 ease-in-out sm:py-12 lg:mb-0 xl:py-14 2xl:py-18 2xl:rounded-4xl`}
             >
               {/* day of the week and date */}
               <div className="mb-8 sm:px-6 xl:mb-9 2xl:px-8">
@@ -115,11 +96,11 @@ function CurrentWeather({
               {/* temperature range */}
               <div className="flex flex-row justify-evenly text-xl xl:text-2xl">
                 <span className="flex flex-row text-white/75">
-                  L {forecastDay?.day.mintemp_c}°
+                  L {Math.round(forecastDay?.day.mintemp_c ?? 0)}°
                 </span>
 
                 <span className="flex flex-row text-white/75">
-                  H {forecastDay?.day.maxtemp_c}°
+                  H {Math.round(forecastDay?.day.maxtemp_c ?? 0)}°
                 </span>
               </div>
             </div>

@@ -15,7 +15,8 @@ export const useWeather = (city: string) => {
     queryKey: ["weather", city],
 
     // The actual promise-returning function that fetches data
-    queryFn: () => fetchWeather(city),
+    // (React Query aborts the request if the city changes before it finishes)
+    queryFn: ({ signal }) => fetchWeather(city, signal),
 
     // Enable the query only if a city is provided
     enabled: !!city,

@@ -510,3 +510,17 @@ export const weatherCondition: Record<number, Condition> = {
     },
   },
 };
+
+// Partly cloudy is shown while loading and for any code missing from the map
+const DEFAULT_CONDITION_CODE = 1003;
+
+/**
+ * Returns icon and background settings for a weatherapi.com condition code
+ *
+ * @param code condition code from the API, undefined while loading
+ * @returns day and night themes, with a fallback for unknown codes
+ */
+
+export const getCondition = (code: number | undefined): Condition =>
+  weatherCondition[code ?? DEFAULT_CONDITION_CODE] ??
+  weatherCondition[DEFAULT_CONDITION_CODE];

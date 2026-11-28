@@ -1,53 +1,64 @@
 import type WeatherData from "../types/weatherApiForecast";
 import type SearchCity from "../types/weatherApiSearch";
 
-const API_KEY = import.meta.env.VITE_WEATHER_API_KEY;
-const BASE_URL = import.meta.env.VITE_WEATHER_BASE_URL;
+/**
+ * All requests go through our own ASP.NET Core proxy (`/api/*`),
+ * which adds the weatherapi.com key on the server, so the key never reaches the browser.
+ * In development Vite forwards `/api` to the proxy (see vite.config.ts).
+ */
+
+const DEFAULT_ERROR = "Failed to fetch weather data";
 
 /**
- * weatherApi API key fetch function
+ * GET request to the proxy that turns error responses into readable messages
  *
- * @param city the name of the city to fetch weather for
+ * @param path the proxy endpoint with query string
+ * @param signal aborts the request when it is no longer needed
+ * @returns parsed JSON response
+ */
+
+const request = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
+  const response = await fetch(path, { signal });
+
+  // The proxy returns errors as problem details: { title, detail }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.detail ?? problem?.title ?? DEFAULT_ERROR);
+  }
+
+  return response.json() as Promise<T>;
+};
+
+/**
+ * Fetches the current weather and a 3-day forecast
+ *
+ * @param city city name, "lat,lon" coordinates or a city url from search
+ * @param signal aborts the request when it is no longer needed
  * @returns strictly typed WeatherData object
  */
 
-export const fetchWeather = async (city: string): Promise<WeatherData> => {
-  // Validate API key and base URL
-  if (!API_KEY || !BASE_URL) {
-    throw new Error("Missing Weather API Configuration");
-  }
-
-  // Fetch weather data from the API
-  const response = await fetch(
-    `${BASE_URL}/forecast.json?key=${API_KEY}&q=${encodeURIComponent(city)}&days=3&aqi=no&alerts=no`,
-  );
-
-  // Handle non-OK responses
-  if (!response.ok) {
-    throw new Error("Failed to fetch weather data");
-  }
-
-  // Parse and return the JSON response as WeatherData
-  return response.json() as Promise<WeatherData>;
-};
+export const fetchWeather = (
+  city: string,
+  signal?: AbortSignal,
+): Promise<WeatherData> =>
+  request<WeatherData>(`/api/forecast?q=${encodeURIComponent(city)}`, signal);
 
 /**
  * searchCities function to fetch city search results
  *
  * @param query the city name query string
+ * @param signal aborts the request when the input changes
  * @returns a list of SearchCity objects matching the query
  */
 
-export const searchCities = async (query: string): Promise<SearchCity[]> => {
-  if (!query || query.length < 3) return [];
+export const searchCities = async (
+  query: string,
+  signal?: AbortSignal,
+): Promise<SearchCity[]> => {
+  if (!query || query.trim().length < 3) return [];
 
-  const response = await fetch(
-    `${BASE_URL}/search.json?key=${API_KEY}&q=${query}`,
+  return request<SearchCity[]>(
+    `/api/search?q=${encodeURIComponent(query.trim())}`,
+    signal,
   );
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch weather data");
-  }
-
-  return response.json();
 };
