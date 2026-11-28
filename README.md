@@ -80,17 +80,27 @@ On the server:
 
 ```bash
 git clone https://github.com/shimiio/weather-app.git && cd weather-app
-echo "WEATHER_API_KEY=<your-key>" > .env
+
+# The API key and the Docker network of the Caddy container (see `docker network ls`)
+cat > .env <<'ENV'
+WEATHER_API_KEY=<your-key>
+CADDY_NETWORK=<caddy-network>
+ENV
+
 docker compose up -d --build
 ```
 
-The container listens on `127.0.0.1:5080` only. Caddy terminates HTTPS and forwards to it:
+Caddy runs in its own container on the same Docker network, terminates HTTPS
+and forwards to the app by its container name:
 
 ```caddy
 weather.kasian.dev {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:5080
+	reverse_proxy weather-app:8080
 }
 ```
+
+The app is not exposed to the internet directly. Port `127.0.0.1:5080` on the VPS
+is only for checks like `curl 127.0.0.1:5080/health`.
 
 To update: `git pull && docker compose up -d --build`.

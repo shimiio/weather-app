@@ -66,8 +66,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
 // The app runs behind Caddy, so the real client IP and scheme come from X-Forwarded-* headers.
-// Trusting any proxy is fine only because the container port is published on 127.0.0.1
-// (see docker-compose.yml) and nothing but Caddy can reach it.
+// Trusting any proxy is fine only because the app is reachable just from the VPS itself
+// and from Caddy's Docker network (see docker-compose.yml), never from the internet.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
